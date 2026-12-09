@@ -1,0 +1,6 @@
+{
+  "name": "El Closet de Juli",
+  "description": "Marketplace colombiano de moda plus size de segunda mano y comunidad de estilo y amor propio, con recomendaciones personalizadas de talla, reseñas verificadas y pago seguro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

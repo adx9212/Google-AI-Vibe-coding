@@ -1,0 +1,495 @@
+{
+  "entities": {
+    "UserFitProfile": {
+      "title": "Perfil de Talla y Medidas",
+      "description": "Perfil privado con medidas corporales y preferencias de calce para recomendaciones personalizadas plus size.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "bustCm": {
+          "type": "number"
+        },
+        "waistCm": {
+          "type": "number"
+        },
+        "hipsCm": {
+          "type": "number"
+        },
+        "heightCm": {
+          "type": "number"
+        },
+        "usualSize": {
+          "type": "string",
+          "enum": ["1X", "2X", "3X", "4X", "5X"]
+        },
+        "fitPreference": {
+          "type": "string",
+          "enum": ["tailored", "balanced", "relaxed"]
+        },
+        "styleGoal": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["cm", "in"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "bustCm",
+        "waistCm",
+        "hipsCm",
+        "heightCm",
+        "usualSize",
+        "fitPreference",
+        "unit",
+        "updatedAt"
+      ]
+    },
+    "GarmentListing": {
+      "title": "Prenda Pre-Amada",
+      "description": "Prenda plus size de segunda mano publicada para la venta en El Closet de Juli.",
+      "type": "object",
+      "properties": {
+        "sellerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sellerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Vestidos", "Blazers y Abrigos", "Denim", "Tejidos", "Conjuntos"]
+        },
+        "size": {
+          "type": "string",
+          "enum": ["1X", "2X", "3X", "4X", "5X"]
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["Nuevo con Etiqueta", "Como Nuevo", "Con Amor Previo"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "originalPrice": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "bustCm": {
+          "type": "number"
+        },
+        "waistCm": {
+          "type": "number"
+        },
+        "hipsCm": {
+          "type": "number"
+        },
+        "stretch": {
+          "type": "string",
+          "enum": ["none", "medium", "high"]
+        },
+        "fitNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "sold", "archived"]
+        },
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sellerId",
+        "sellerName",
+        "title",
+        "brand",
+        "category",
+        "size",
+        "condition",
+        "price",
+        "originalPrice",
+        "description",
+        "imageUrl",
+        "bustCm",
+        "waistCm",
+        "hipsCm",
+        "stretch",
+        "fitNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderRecord": {
+      "title": "Pedido",
+      "description": "Comprobante privado de pedido con datos de envío en Colombia y resumen de pago.",
+      "type": "object",
+      "properties": {
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "shippingAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "shippingCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card", "nequi", "pse", "cod"]
+        },
+        "paymentSummary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "itemsCount": {
+          "type": "number"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "shippingFee": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "shipped", "delivered"]
+        },
+        "itemTitles": {
+          "type": "array",
+          "description": "Lista acotada de hasta 10 títulos de prendas compradas."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "buyerId",
+        "buyerName",
+        "shippingAddress",
+        "shippingCity",
+        "paymentMethod",
+        "paymentSummary",
+        "itemsCount",
+        "subtotal",
+        "shippingFee",
+        "total",
+        "status",
+        "itemTitles",
+        "createdAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "Publicación de Comunidad",
+      "description": "Inspiración de outfits, consejos de estilismo o historias de amor propio.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorSize": {
+          "type": "string",
+          "enum": ["1X", "2X", "3X", "4X", "5X"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["outfit", "styling_tip", "confidence"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "body": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "stylingTip": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "commentsCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorSize",
+        "type",
+        "title",
+        "body",
+        "stylingTip",
+        "imageUrl",
+        "visibility",
+        "likesCount",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PostLike": {
+      "title": "Me Gusta de Publicación",
+      "description": "Registro individual de apoyo en una publicación de comunidad.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "PostComment": {
+      "title": "Comentario de Comunidad",
+      "description": "Comentario en una publicación de estilo o confianza.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorId", "authorName", "postId", "text", "createdAt"]
+    },
+    "UserReview": {
+      "title": "Reseña de Calce y Vendedora",
+      "description": "Reseña pública verificada con calificación y referencia de calce plus size.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorSize": {
+          "type": "string",
+          "enum": ["1X", "2X", "3X", "4X", "5X"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "rating": {
+          "type": "number"
+        },
+        "fitFeedback": {
+          "type": "string",
+          "enum": ["runs_small", "true_to_size", "runs_large"]
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 600
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorSize",
+        "targetId",
+        "targetTitle",
+        "rating",
+        "fitFeedback",
+        "comment",
+        "visibility",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserFitProfile" },
+      "description": "Perfil privado de cuenta y medidas corporales aislado estrictamente al usuario propietario."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/GarmentListing" },
+      "description": "Prendas plus size de segunda mano publicadas por vendedoras."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Comprobantes privados de pedidos con dirección de envío en Colombia y resumen de pago."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Publicaciones públicas de outfits, tips de estilo y amor propio."
+    },
+    "/community_posts/{postId}/likes/{likeId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "Subcolección que registra apoyos individuales en una publicación."
+    },
+    "/community_posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Subcolección de comentarios en una publicación."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/UserReview" },
+      "description": "Reseñas públicas de calce y experiencia de compra."
+    }
+  }
+}

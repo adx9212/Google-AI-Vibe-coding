@@ -1,0 +1,397 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlusSize(val) {
+      return val is string && val in ['1X', '2X', '3X', '4X', '5X'];
+    }
+
+    function isValidCategory(val) {
+      return val is string && val in ['Vestidos', 'Blazers y Abrigos', 'Denim', 'Tejidos', 'Conjuntos'];
+    }
+
+    function isValidCondition(val) {
+      return val is string && val in ['Nuevo con Etiqueta', 'Como Nuevo', 'Con Amor Previo'];
+    }
+
+    function isValidStretch(val) {
+      return val is string && val in ['none', 'medium', 'high'];
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+
+    function isValidFitProfile(data, uid) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'email', 'bustCm', 'waistCm', 'hipsCm',
+          'heightCm', 'usualSize', 'fitPreference', 'styleGoal', 'unit', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'bustCm', 'waistCm', 'hipsCm',
+          'heightCm', 'usualSize', 'fitPreference', 'styleGoal', 'unit', 'updatedAt'
+        ])
+        && data.userId == uid
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.bustCm is number && data.bustCm >= 80 && data.bustCm <= 190
+        && data.waistCm is number && data.waistCm >= 65 && data.waistCm <= 175
+        && data.hipsCm is number && data.hipsCm >= 90 && data.hipsCm <= 200
+        && data.heightCm is number && data.heightCm >= 135 && data.heightCm <= 210
+        && isValidPlusSize(data.usualSize)
+        && data.fitPreference is string && data.fitPreference in ['tailored', 'balanced', 'relaxed']
+        && data.styleGoal is string && data.styleGoal.size() <= 120
+        && data.unit is string && data.unit in ['cm', 'in']
+        && data.updatedAt == request.time;
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+          'sellerId', 'sellerName', 'title', 'brand', 'category', 'size', 'condition',
+          'price', 'originalPrice', 'description', 'imageUrl', 'bustCm', 'waistCm',
+          'hipsCm', 'stretch', 'fitNote', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sellerId', 'sellerName', 'title', 'brand', 'category', 'size', 'condition',
+          'price', 'originalPrice', 'description', 'imageUrl', 'bustCm', 'waistCm',
+          'hipsCm', 'stretch', 'fitNote', 'status', 'buyerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.sellerId)
+        && data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 80
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && isValidCategory(data.category)
+        && isValidPlusSize(data.size)
+        && isValidCondition(data.condition)
+        && data.price is number && data.price >= 15000 && data.price <= 5000000
+        && data.originalPrice is number && data.originalPrice >= data.price && data.originalPrice <= 10000000
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 800
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.bustCm is number && data.bustCm >= 85 && data.bustCm <= 200
+        && data.waistCm is number && data.waistCm >= 65 && data.waistCm <= 185
+        && data.hipsCm is number && data.hipsCm >= 90 && data.hipsCm <= 210
+        && isValidStretch(data.stretch)
+        && data.fitNote is string && data.fitNote.size() <= 200
+        && data.status is string && data.status in ['available', 'sold', 'archived']
+        && (!('buyerId' in data) || isValidId(data.buyerId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'buyerId', 'buyerName', 'shippingAddress', 'shippingCity', 'paymentMethod',
+          'paymentSummary', 'itemsCount', 'subtotal', 'shippingFee', 'total',
+          'status', 'itemTitles', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'buyerId', 'buyerName', 'shippingAddress', 'shippingCity', 'paymentMethod',
+          'paymentSummary', 'itemsCount', 'subtotal', 'shippingFee', 'total',
+          'status', 'itemTitles', 'createdAt'
+        ])
+        && data.buyerId == request.auth.uid
+        && isValidId(data.buyerId)
+        && data.buyerName is string && data.buyerName.size() >= 2 && data.buyerName.size() <= 100
+        && data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 240
+        && data.shippingCity is string && data.shippingCity.size() >= 2 && data.shippingCity.size() <= 100
+        && data.paymentMethod is string && data.paymentMethod in ['card', 'nequi', 'pse', 'cod']
+        && data.paymentSummary is string && data.paymentSummary.size() >= 3 && data.paymentSummary.size() <= 80
+        && data.itemsCount is number && data.itemsCount >= 1 && data.itemsCount <= 10
+        && data.subtotal is number && data.subtotal >= 15000 && data.subtotal <= 50000000
+        && data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 100000
+        && data.total is number && data.total == data.subtotal + data.shippingFee
+        && data.status is string && data.status == 'confirmed'
+        && data.itemTitles is list
+        && data.itemTitles.size() >= 1 && data.itemTitles.size() <= 10
+        && data.itemTitles[0] is string && data.itemTitles[0].size() >= 1 && data.itemTitles[0].size() <= 120
+        && data.createdAt == request.time;
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorSize', 'type', 'title', 'body',
+          'stylingTip', 'imageUrl', 'visibility', 'likesCount', 'commentsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'authorSize', 'type', 'title', 'body',
+          'stylingTip', 'imageUrl', 'visibility', 'likesCount', 'commentsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isValidPlusSize(data.authorSize)
+        && data.type is string && data.type in ['outfit', 'styling_tip', 'confidence']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 10 && data.body.size() <= 1200
+        && data.stylingTip is string && data.stylingTip.size() <= 240
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.visibility is string && data.visibility == 'public'
+        && data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 1000000
+        && data.commentsCount is number && data.commentsCount >= 0 && data.commentsCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLike(data, postId, likeId) {
+      return data.keys().hasAll(['userId', 'postId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'postId', 'createdAt'])
+        && data.userId == request.auth.uid
+        && likeId == request.auth.uid
+        && data.postId == postId
+        && isValidId(data.userId)
+        && isValidId(data.postId)
+        && data.createdAt == request.time;
+    }
+
+    function isValidComment(data, postId) {
+      return data.keys().hasAll(['authorId', 'authorName', 'postId', 'text', 'createdAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'postId', 'text', 'createdAt'])
+        && data.authorId == request.auth.uid
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.postId == postId
+        && isValidId(data.postId)
+        && data.text is string && data.text.size() >= 2 && data.text.size() <= 400
+        && data.createdAt == request.time;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorSize', 'targetId', 'targetTitle',
+          'rating', 'fitFeedback', 'comment', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'authorSize', 'targetId', 'targetTitle',
+          'rating', 'fitFeedback', 'comment', 'visibility', 'createdAt'
+        ])
+        && data.authorId == request.auth.uid
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isValidPlusSize(data.authorSize)
+        && isValidId(data.targetId)
+        && data.targetTitle is string && data.targetTitle.size() >= 2 && data.targetTitle.size() <= 120
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.fitFeedback is string && data.fitFeedback in ['runs_small', 'true_to_size', 'runs_large']
+        && data.comment is string && data.comment.size() >= 6 && data.comment.size() <= 600
+        && data.visibility is string && data.visibility == 'public'
+        && data.createdAt == request.time;
+    }
+
+    // --- Collection 1: Private User Fit Profile (Strict PII Isolation) ---
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create, update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidFitProfile(incoming(), userId);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // --- Collection 2: Pre-Loved Garment Listings ---
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        existing().status == 'available'
+        || (
+          isSignedIn() && (
+            existing().sellerId == request.auth.uid
+            || ('buyerId' in existing() && existing().buyerId == request.auth.uid)
+          )
+        )
+      );
+
+      allow list: if resource.data.status == 'available'
+        || (isSignedIn() && resource.data.sellerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && incoming().sellerId == request.auth.uid
+        && incoming().status == 'available'
+        && !('buyerId' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming())
+        && existing().status != 'sold'
+        && incoming().sellerId == existing().sellerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Seller edits or archives own unsold listing
+          (
+            existing().sellerId == request.auth.uid
+            && incoming().status in ['available', 'archived']
+            && !('buyerId' in incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'price', 'description', 'condition', 'status', 'updatedAt'])
+          )
+          ||
+          // Action 2: Buyer marks available listing as sold during checkout
+          (
+            existing().status == 'available'
+            && incoming().status == 'sold'
+            && incoming().buyerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerId', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(listingId)
+        && existing().sellerId == request.auth.uid
+        && existing().status != 'sold';
+    }
+
+    // --- Collection 3: Private Buyer Orders (Strict PII Isolation) ---
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && existing().buyerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.buyerId == request.auth.uid;
+      allow create: if isVerifiedUser() && isValidId(orderId) && isValidOrder(incoming());
+      allow update, delete: if false;
+    }
+
+    // --- Collection 4: Community Style & Confidence Feed ---
+    match /community_posts/{postId} {
+      allow get: if isValidId(postId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Author edits post copy
+          (
+            existing().authorId == request.auth.uid
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'stylingTip', 'updatedAt'])
+          )
+          ||
+          // Action 2: Atomic Like increment synced with likes/{uid}
+          (
+            incoming().likesCount == existing().likesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && existsAfter(/databases/$(database)/documents/community_posts/$(postId)/likes/$(request.auth.uid))
+            && !exists(/databases/$(database)/documents/community_posts/$(postId)/likes/$(request.auth.uid))
+          )
+          ||
+          // Action 3: Atomic Unlike decrement synced with likes/{uid} deletion
+          (
+            incoming().likesCount == existing().likesCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && !existsAfter(/databases/$(database)/documents/community_posts/$(postId)/likes/$(request.auth.uid))
+            && exists(/databases/$(database)/documents/community_posts/$(postId)/likes/$(request.auth.uid))
+          )
+          ||
+          // Action 4: Atomic Comment counter increment
+          (
+            incoming().commentsCount == existing().commentsCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount'])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(postId)
+        && existing().authorId == request.auth.uid;
+
+      // Subcollection 4a: Post Likes (Master Gate + Atomicity)
+      match /likes/{likeId} {
+        allow get: if isValidId(postId)
+          && isValidId(likeId)
+          && isOwner(likeId)
+          && get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'public';
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(likeId)
+          && isValidLike(incoming(), postId, likeId)
+          && get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'public'
+          && getAfter(/databases/$(database)/documents/community_posts/$(postId)).data.likesCount
+             == get(/databases/$(database)/documents/community_posts/$(postId)).data.likesCount + 1;
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(likeId)
+          && isOwner(likeId)
+          && get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'public'
+          && getAfter(/databases/$(database)/documents/community_posts/$(postId)).data.likesCount
+             == get(/databases/$(database)/documents/community_posts/$(postId)).data.likesCount - 1;
+      }
+
+      // Subcollection 4b: Post Comments (Master Gate + Atomicity)
+      match /comments/{commentId} {
+        allow get: if isValidId(postId)
+          && isValidId(commentId)
+          && get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'public';
+        allow list: if resource.data.postId == postId
+          && get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'public';
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && isValidComment(incoming(), postId)
+          && get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'public'
+          && getAfter(/databases/$(database)/documents/community_posts/$(postId)).data.commentsCount
+             == get(/databases/$(database)/documents/community_posts/$(postId)).data.commentsCount + 1;
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && existing().authorId == request.auth.uid
+          && get(/databases/$(database)/documents/community_posts/$(postId)).data.visibility == 'public';
+      }
+    }
+
+    // --- Collection 5: Public Verified Fit & Seller Reviews ---
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isVerifiedUser() && isValidId(reviewId) && isValidReview(incoming());
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(reviewId)
+        && existing().authorId == request.auth.uid;
+    }
+  }
+}
